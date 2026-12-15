@@ -1,0 +1,104 @@
+<!--
+  Trama · E-mail de confirmação de cadastro
+  Onde colar: Firebase Console → Authentication → Templates → "Verificação de endereço de e-mail" → lápis → Mensagem.
+  Antes de colar, troque SEU-DOMINIO pelo endereço onde o Trama está publicado (ex.: app.trama.com.br).
+  Variáveis do Firebase usadas: %DISPLAY_NAME%, %LINK%, %EMAIL%
+-->
+<div style="margin:0;padding:0;background:#050505;">
+  <style>
+    @keyframes tramaPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,212,59,.55); } 50% { box-shadow: 0 0 0 12px rgba(255,212,59,0); } }
+    @keyframes tramaFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    .trama-btn { animation: tramaPulse 2.2s ease-in-out infinite; }
+    .trama-mark { animation: tramaFloat 3s ease-in-out infinite; }
+    .trama-btn:hover { background: #ffe27a !important; }
+  </style>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#050505;padding:32px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#0e0e0e;border:1px solid #232323;border-radius:24px;overflow:hidden;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+
+          <!-- Logo -->
+          <tr>
+            <td style="padding:28px 32px 0 32px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td class="trama-mark" style="width:34px;height:34px;background:#141414;border:1px solid #3a3a3a;border-radius:10px;text-align:center;vertical-align:middle;">
+                    <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#FFD43B;"></span>
+                  </td>
+                  <td style="padding-left:10px;font-size:19px;font-weight:700;letter-spacing:-0.5px;color:#ffffff;">Trama</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Animação -->
+          <tr>
+            <td style="padding:20px 20px 0 20px;">
+              <img src="https://SEU-DOMINIO/email/trama-confirma.gif" width="560" alt="Seu cadastro → confirmar e-mail → primeira lousa" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:16px;" />
+            </td>
+          </tr>
+
+          <!-- Texto -->
+          <tr>
+            <td style="padding:28px 36px 0 36px;">
+              <p style="margin:0 0 10px 0;font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#FFD43B;">Bem-vindo(a) ao Trama</p>
+              <h1 style="margin:0 0 14px 0;font-size:28px;line-height:1.2;font-weight:700;letter-spacing:-0.8px;color:#ffffff;">Oi, %DISPLAY_NAME%! Falta um clique para sua primeira lousa.</h1>
+              <p style="margin:0;font-size:15px;line-height:1.65;color:#a9a9a9;">
+                Confirme que este e-mail é seu para liberar o acesso. Em seguida você monta o funil do seu cliente — campanha, formulário, planilha e WhatsApp — num lugar só.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Botão -->
+          <tr>
+            <td align="center" style="padding:30px 36px 8px 36px;">
+              <a href="%LINK%" class="trama-btn" style="display:inline-block;background:#FFD43B;color:#111111;font-size:16px;font-weight:700;text-decoration:none;padding:16px 34px;border-radius:14px;">
+                Confirmar meu e-mail &nbsp;→
+              </a>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:6px 36px 0 36px;font-size:12px;color:#6f6f6f;">
+              Este link é exclusivo para <span style="color:#a9a9a9;">%EMAIL%</span>.
+            </td>
+          </tr>
+
+          <!-- O que vem depois -->
+          <tr>
+            <td style="padding:30px 36px 0 36px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#151515;border:1px solid #242424;border-radius:16px;">
+                <tr>
+                  <td style="padding:18px 20px;font-size:13px;line-height:1.7;color:#cfcfcf;">
+                    <span style="color:#FFD43B;font-weight:700;">①</span>&nbsp; Conte rapidinho como você trabalha<br />
+                    <span style="color:#FFD43B;font-weight:700;">②</span>&nbsp; Escolha um modelo pronto de funil<br />
+                    <span style="color:#FFD43B;font-weight:700;">③</span>&nbsp; Rode o Raio-X e apresente para o cliente
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Link reserva -->
+          <tr>
+            <td style="padding:24px 36px 0 36px;font-size:12px;line-height:1.6;color:#6f6f6f;">
+              O botão não abriu? Copie e cole este endereço no navegador:<br />
+              <a href="%LINK%" style="color:#bfa64a;word-break:break-all;">%LINK%</a>
+            </td>
+          </tr>
+
+          <!-- Rodapé -->
+          <tr>
+            <td style="padding:28px 36px 30px 36px;">
+              <div style="height:1px;background:#222222;margin-bottom:18px;"></div>
+              <p style="margin:0;font-size:12px;line-height:1.6;color:#5f5f5f;">
+                Não foi você que criou uma conta no Trama? É só ignorar este e-mail — nada acontece sem a confirmação.<br />
+                Trama · Estratégia de tráfego que o cliente entende.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</div>

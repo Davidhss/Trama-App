@@ -1,0 +1,215 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Neutros sem tom azulado (mesma base da landing) */
+  --color-zinc-50: #fafafa;
+  --color-zinc-100: #f4f4f4;
+  --color-zinc-200: #e6e6e6;
+  --color-zinc-300: #d0d0d0;
+  --color-zinc-400: #a3a3a3;
+  --color-zinc-500: #737373;
+  --color-zinc-600: #525252;
+  --color-zinc-700: #3a3a3a;
+  --color-zinc-800: #262626;
+  --color-zinc-900: #171717;
+  --color-zinc-950: #0a0a0a;
+  --color-slate-100: #f4f4f4;
+  --color-slate-200: #e6e6e6;
+  --color-slate-300: #d0d0d0;
+  --color-slate-400: #a3a3a3;
+  --color-slate-500: #737373;
+  --color-slate-600: #525252;
+  --color-slate-700: #3a3a3a;
+  --color-slate-800: #262626;
+  --color-slate-900: #171717;
+  --color-slate-950: #0a0a0a;
+
+  /* Acento dourado da marca */
+  --color-gold-50: #fffbea;
+  --color-gold-100: #fff3c4;
+  --color-gold-200: #ffe87a;
+  --color-gold-300: #ffdd57;
+  --color-gold-400: #ffd43b;
+  --color-gold-500: #f8c51e;
+  --color-gold-600: #e9af06;
+  --color-gold-700: #b98604;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01", "ss03";
+    color: #f4f4f4;
+    background-color: #0a0a0a;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgba(255, 212, 59, 0.55);
+    outline-offset: 2px;
+  }
+}
+
+/* ============ Linguagem visual Trama (alinhada à landing) ============ */
+
+/* Botão principal dourado — texto escuro sempre */
+.btn-gold {
+  background: radial-gradient(150% 180% at 11% 140%, #ffe87a 37%, #ffdd57 61%, #ffd43b 78%, #f8c51e 90%, #e9af06 100%);
+  color: #0a0a0a !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4), 0 10px 28px -14px rgba(255, 206, 26, 0.75);
+  transition: transform 0.25s var(--ease-out-expo), box-shadow 0.25s var(--ease-out-expo), filter 0.2s;
+}
+.btn-gold:hover:not(:disabled) {
+  filter: brightness(1.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 14px 34px -14px rgba(255, 206, 26, 0.95);
+  transform: translateY(-1px);
+}
+.btn-gold:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Texto com gradiente dourado */
+.text-gold {
+  background: linear-gradient(180deg, #ffe87a, #ffd43b 45%, #e9af06);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Rótulo mono em caixa alta (eyebrow) */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #e0ae21;
+}
+
+/* Superfície de vidro para barras flutuantes */
+.glass-bar {
+  background: rgba(20, 20, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 40px -20px rgba(0, 0, 0, 0.9);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+
+/* Card padrão com borda sutil e brilho no topo */
+.surface-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012));
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Fundo de grade pontilhada (canvas, telas vazias) */
+.bg-dots {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Halo dourado de fundo */
+.gold-halo {
+  background: radial-gradient(60% 60% at 50% 0%, rgba(255, 212, 59, 0.13), rgba(255, 212, 59, 0) 70%);
+}
+
+/* Entrada com blur (telas, modais, cards) */
+@keyframes blurIn {
+  from { opacity: 0; filter: blur(8px); transform: translateY(8px); }
+  to { opacity: 1; filter: blur(0); transform: none; }
+}
+.animate-blur-in {
+  animation: blurIn 0.7s var(--ease-out-expo) both;
+}
+.stagger > * {
+  animation: blurIn 0.7s var(--ease-out-expo) both;
+}
+.stagger > *:nth-child(1) { animation-delay: 0.02s; }
+.stagger > *:nth-child(2) { animation-delay: 0.06s; }
+.stagger > *:nth-child(3) { animation-delay: 0.10s; }
+.stagger > *:nth-child(4) { animation-delay: 0.14s; }
+.stagger > *:nth-child(5) { animation-delay: 0.18s; }
+.stagger > *:nth-child(6) { animation-delay: 0.22s; }
+.stagger > *:nth-child(7) { animation-delay: 0.26s; }
+.stagger > *:nth-child(n + 8) { animation-delay: 0.3s; }
+
+@keyframes breathe {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 0.9; transform: scale(1.06); }
+}
+.animate-breathe {
+  animation: breathe 6s ease-in-out infinite;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes flowDash {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-flow-edge {
+  stroke-dasharray: 8 10;
+  animation: flowDash 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-flow-edge,
+  .animate-blur-in,
+  .stagger > *,
+  .animate-breathe {
+    animation: none;
+  }
+}
+
+/* Graphite dark sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2a2a2a;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3a3a3a;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+

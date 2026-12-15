@@ -1,0 +1,930 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Pillar 0: Global Default-Deny Safety Net
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Global Hardened Primitives
+    // =========================================================================
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOptionalId(id) {
+      return id is string
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]*$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'contatodavidhss@gmail.com';
+    }
+
+    // Master Gate: relational parent check for all user subcollections
+    function hasParentWorkspace(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    function isBoundedMapList(listVal, maxLen) {
+      return listVal is list
+        && listVal.size() <= maxLen
+        && (listVal.size() == 0 || listVal[0] is map);
+    }
+
+    function isBoundedStringList(listVal, maxLen) {
+      return listVal is list
+        && listVal.size() <= maxLen
+        && (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function isValidViewport(vp) {
+      return vp is map
+        && vp.keys().hasAll(['x', 'y', 'zoom'])
+        && vp.keys().hasOnly(['x', 'y', 'zoom'])
+        && vp.x is number
+        && vp.y is number
+        && vp.zoom is number
+        && vp.zoom >= 0.1
+        && vp.zoom <= 4.0;
+    }
+
+    // =========================================================================
+    // Validation Blueprints (Anti-Update-Gap)
+    // =========================================================================
+    function isValidUserWorkspace(data) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'activeBoardId', 'seeded', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'activeBoardId', 'seeded', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() <= 120
+        && isValidOptionalId(data.activeBoardId)
+        && data.seeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFolder(data, folderId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'color', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'color', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == folderId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.color is string
+        && data.color.size() >= 4
+        && data.color.size() <= 20
+        && data.color.matches('^#[0-9a-fA-F]{3,8}$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBoard(data, boardId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'clientName', 'segment', 'objective',
+          'monthlyBudget', 'updatedAtDate', 'nodes', 'edges',
+          'viewport', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'clientName', 'segment', 'objective',
+          'monthlyBudget', 'folderId', 'updatedAtDate', 'nodes', 'edges',
+          'viewport', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == boardId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.clientName is string
+        && data.clientName.size() >= 1
+        && data.clientName.size() <= 120
+        && data.segment is string
+        && data.segment.size() <= 120
+        && data.objective is string
+        && data.objective.size() <= 400
+        && data.monthlyBudget is string
+        && data.monthlyBudget.size() <= 80
+        && (!('folderId' in data) || isValidOptionalId(data.folderId))
+        && data.updatedAtDate is string
+        && data.updatedAtDate.size() <= 20
+        && isBoundedMapList(data.nodes, 120)
+        && isBoundedMapList(data.edges, 240)
+        && isValidViewport(data.viewport)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBoardNotepad(data, boardId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'boardId', 'pages', 'updatedAtDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'boardId', 'pages', 'updatedAtDate', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == boardId
+        && isValidId(data.boardId)
+        && data.boardId == boardId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isBoundedMapList(data.pages, 20)
+        && data.updatedAtDate is string
+        && data.updatedAtDate.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnatomy(data, anatomyId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'format', 'channel', 'funnelStage',
+          'benchmarkCtr', 'benchmarkHookRate', 'benchmarkRoas',
+          'summary', 'previewImage', 'blocks', 'updatedAtDate',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'format', 'channel', 'funnelStage',
+          'benchmarkCtr', 'benchmarkHookRate', 'benchmarkRoas',
+          'summary', 'previewImage', 'blocks', 'updatedAtDate',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == anatomyId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.format is string
+        && data.format.size() <= 40
+        && data.format in ['Vídeo Curto (9:16)', 'Estático (4:5)', 'Carrossel', 'Pesquisa & Texto']
+        && data.channel is string
+        && data.channel.size() <= 120
+        && data.funnelStage is string
+        && data.funnelStage.size() <= 120
+        && data.benchmarkCtr is string
+        && data.benchmarkCtr.size() <= 40
+        && data.benchmarkHookRate is string
+        && data.benchmarkHookRate.size() <= 40
+        && data.benchmarkRoas is string
+        && data.benchmarkRoas.size() <= 40
+        && data.summary is string
+        && data.summary.size() <= 1200
+        && data.previewImage is string
+        && data.previewImage.size() <= 250000
+        && isBoundedMapList(data.blocks, 30)
+        && data.updatedAtDate is string
+        && data.updatedAtDate.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrompt(data, promptId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'category', 'description',
+          'template', 'recommendedModel', 'favorite', 'updatedAtDate',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'category', 'description',
+          'template', 'recommendedModel', 'favorite', 'updatedAtDate',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == promptId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.category is string
+        && data.category.size() <= 40
+        && data.category in [
+          'Copy de Anúncio',
+          'Roteiro UGC',
+          'Pesquisa de Público',
+          'Análise de Performance',
+          'Landing Page',
+          'CRM & Retenção'
+        ]
+        && data.description is string
+        && data.description.size() <= 600
+        && data.template is string
+        && data.template.size() >= 1
+        && data.template.size() <= 10000
+        && data.recommendedModel is string
+        && data.recommendedModel.size() <= 80
+        && data.favorite is bool
+        && data.updatedAtDate is string
+        && data.updatedAtDate.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReference(data, referenceId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'brand', 'channel', 'format',
+          'angle', 'imageUrl', 'whyItConverts', 'keyTakeaways',
+          'savedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'brand', 'channel', 'format',
+          'angle', 'imageUrl', 'whyItConverts', 'keyTakeaways',
+          'savedAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == referenceId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.brand is string
+        && data.brand.size() <= 120
+        && data.channel is string
+        && data.channel.size() <= 40
+        && data.channel in ['Meta Ads', 'TikTok Ads', 'Google Ads', 'Landing Page', 'LinkedIn Ads']
+        && data.format is string
+        && data.format.size() <= 100
+        && data.angle is string
+        && data.angle.size() <= 200
+        && data.imageUrl is string
+        && data.imageUrl.size() <= 250000
+        && data.whyItConverts is string
+        && data.whyItConverts.size() <= 1200
+        && isBoundedStringList(data.keyTakeaways, 20)
+        && data.savedAt is string
+        && data.savedAt.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBestPractice(data, practiceId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'category', 'summary',
+          'steps', 'updatedAtDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'category', 'summary',
+          'steps', 'updatedAtDate', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == practiceId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.category is string
+        && data.category.size() <= 40
+        && data.category in ['Tráfego Pago', 'Criativos', 'CRO & Funil', 'Mensuração & KPIs']
+        && data.summary is string
+        && data.summary.size() <= 600
+        && isBoundedMapList(data.steps, 50)
+        && data.updatedAtDate is string
+        && data.updatedAtDate.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDiagramTemplate(data, templateId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'kind', 'name', 'title', 'subtitle',
+          'funnelStages', 'valueLadderSteps', 'xAxisLabel', 'yAxisLabel',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'kind', 'name', 'title', 'subtitle',
+          'funnelStages', 'valueLadderSteps', 'continuityOffer',
+          'xAxisLabel', 'yAxisLabel', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == templateId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.kind is string
+        && data.kind.size() <= 32
+        && data.kind in ['sales_funnel', 'value_ladder']
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.title is string
+        && data.title.size() <= 160
+        && data.subtitle is string
+        && data.subtitle.size() <= 300
+        && isBoundedMapList(data.funnelStages, 20)
+        && isBoundedMapList(data.valueLadderSteps, 20)
+        && (!('continuityOffer' in data) || data.continuityOffer is map)
+        && data.xAxisLabel is string
+        && data.xAxisLabel.size() <= 60
+        && data.yAxisLabel is string
+        && data.yAxisLabel.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserWorkspace(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserWorkspace(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['activeBoardId', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'activeBoardId', 'seeded', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'activeBoardId', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      // -----------------------------------------------------------------------
+      // Subcollection: Space Folders
+      // -----------------------------------------------------------------------
+      match /folders/{folderId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(folderId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+
+        allow list: if isOwner(userId)
+          && isValidId(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(folderId)
+          && isValidFolder(incoming(), folderId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(folderId)
+          && isValidFolder(incoming(), folderId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'color', 'updatedAt']);
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(folderId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      // -----------------------------------------------------------------------
+      // Subcollection: Client Strategic Boards
+      // -----------------------------------------------------------------------
+      match /boards/{boardId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(boardId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+
+        allow list: if isOwner(userId)
+          && isValidId(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(boardId)
+          && isValidBoard(incoming(), boardId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(boardId)
+          && isValidBoard(incoming(), boardId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['viewport', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['folderId', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'clientName', 'segment', 'objective', 'monthlyBudget', 'folderId',
+              'nodes', 'edges', 'viewport', 'updatedAtDate', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(boardId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      // -----------------------------------------------------------------------
+      // Subcollection: Board Notepads (Docs per Client Board)
+      // -----------------------------------------------------------------------
+      match /boardNotes/{boardId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(boardId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+
+        allow list: if isOwner(userId)
+          && isValidId(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(boardId)
+          && isValidBoardNotepad(incoming(), boardId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId)
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/boards/$(boardId));
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(boardId)
+          && isValidBoardNotepad(incoming(), boardId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().boardId == existing().boardId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'pages', 'updatedAtDate', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(boardId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      // -----------------------------------------------------------------------
+      // Subcollection: Ad Anatomies
+      // -----------------------------------------------------------------------
+      match /anatomies/{anatomyId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(anatomyId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+
+        allow list: if isOwner(userId)
+          && isValidId(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(anatomyId)
+          && isValidAnatomy(incoming(), anatomyId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(anatomyId)
+          && isValidAnatomy(incoming(), anatomyId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'format', 'channel', 'funnelStage',
+              'benchmarkCtr', 'benchmarkHookRate', 'benchmarkRoas',
+              'summary', 'previewImage', 'blocks', 'updatedAtDate', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(anatomyId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      // -----------------------------------------------------------------------
+      // Subcollection: Prompts Library
+      // -----------------------------------------------------------------------
+      match /prompts/{promptId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(promptId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+
+        allow list: if isOwner(userId)
+          && isValidId(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(promptId)
+          && isValidPrompt(incoming(), promptId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(promptId)
+          && isValidPrompt(incoming(), promptId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['favorite', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'category', 'description', 'template',
+              'recommendedModel', 'favorite', 'updatedAtDate', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(promptId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      // -----------------------------------------------------------------------
+      // Subcollection: Visual References
+      // -----------------------------------------------------------------------
+      match /references/{referenceId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(referenceId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+
+        allow list: if isOwner(userId)
+          && isValidId(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(referenceId)
+          && isValidReference(incoming(), referenceId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(referenceId)
+          && isValidReference(incoming(), referenceId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'brand', 'channel', 'format', 'angle',
+              'imageUrl', 'whyItConverts', 'keyTakeaways', 'savedAt', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(referenceId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      // -----------------------------------------------------------------------
+      // Subcollection: Best Practices & Playbooks
+      // -----------------------------------------------------------------------
+      match /bestPractices/{practiceId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(practiceId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+
+        allow list: if isOwner(userId)
+          && isValidId(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(practiceId)
+          && isValidBestPractice(incoming(), practiceId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(practiceId)
+          && isValidBestPractice(incoming(), practiceId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['steps', 'updatedAtDate', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'category', 'summary', 'steps', 'updatedAtDate', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(practiceId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      // -----------------------------------------------------------------------
+      // Subcollection: Custom Diagram Templates (Sales Funnel & Value Ladder)
+      // -----------------------------------------------------------------------
+      match /diagramTemplates/{templateId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(templateId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+
+        allow list: if isOwner(userId)
+          && isValidId(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(templateId)
+          && isValidDiagramTemplate(incoming(), templateId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(templateId)
+          && isValidDiagramTemplate(incoming(), templateId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().kind == existing().kind
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && hasParentWorkspace(userId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'title', 'subtitle', 'funnelStages', 'valueLadderSteps',
+            'continuityOffer', 'xAxisLabel', 'yAxisLabel', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(templateId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+    }
+
+    // =========================================================================
+    // Commercial SaaS Subscriptions (Zero-Trust Entitlements)
+    // =========================================================================
+    function isValidSubscription(data, userId) {
+      return data.keys().hasOnly([
+          'userId', 'email', 'displayName', 'plan', 'status', 'billingCycle',
+          'provider', 'stripeCustomerId', 'stripeSubscriptionId',
+          'currentPeriodEnd', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'userId', 'email', 'displayName', 'plan', 'status', 'billingCycle',
+          'provider', 'stripeCustomerId', 'stripeSubscriptionId',
+          'currentPeriodEnd', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.email is string && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.plan in ['free', 'pro', 'plus']
+        && data.status in ['active', 'trialing', 'past_due', 'canceled', 'lifetime']
+        && data.billingCycle in ['monthly', 'annual', 'lifetime']
+        && data.provider in ['none', 'stripe', 'manual', 'founder']
+        && data.stripeCustomerId is string && data.stripeCustomerId.size() <= 128
+        && data.stripeSubscriptionId is string && data.stripeSubscriptionId.size() <= 128
+        && data.currentPeriodEnd is string && data.currentPeriodEnd.size() <= 40
+        && data.notes is string && data.notes.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /subscriptions/{userId} {
+      allow get: if isValidId(userId)
+        && (isOwner(userId) || isAdmin());
+
+      allow list: if isAdmin();
+
+      // Regular users can ONLY initialize their own Free record (cannot self-upgrade).
+      // Founder admin can initialize their own Plus Lifetime record or any customer record.
+      allow create: if isValidId(userId)
+        && isValidSubscription(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(userId)
+            && incoming().plan == 'free'
+            && incoming().status == 'active'
+            && incoming().billingCycle == 'monthly'
+            && incoming().provider == 'none'
+            && incoming().stripeCustomerId == ''
+            && incoming().stripeSubscriptionId == ''
+            && incoming().currentPeriodEnd == ''
+            && incoming().notes == ''
+            && (incoming().email == '' || incoming().email == request.auth.token.email)
+          )
+        );
+
+      // Only the founder admin can modify plan/status/billing fields from client SDK.
+      // Regular users may only sync their own displayName/email (entitlements strictly immutable).
+      allow update: if isValidId(userId)
+        && isValidSubscription(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(userId)
+            && incoming().plan == existing().plan
+            && incoming().status == existing().status
+            && incoming().billingCycle == existing().billingCycle
+            && incoming().provider == existing().provider
+            && incoming().stripeCustomerId == existing().stripeCustomerId
+            && incoming().stripeSubscriptionId == existing().stripeSubscriptionId
+            && incoming().currentPeriodEnd == existing().currentPeriodEnd
+            && incoming().notes == existing().notes
+            && (incoming().email == '' || incoming().email == request.auth.token.email)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'email', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // =========================================================================
+    // Leads do onboarding (qualificação) — dono grava, só o admin lista
+    // =========================================================================
+    function isPaid() {
+      return isAdmin()
+        || (
+          isSignedIn()
+          && exists(/databases/$(database)/documents/subscriptions/$(request.auth.uid))
+          && get(/databases/$(database)/documents/subscriptions/$(request.auth.uid)).data.plan in ['pro', 'plus']
+          && get(/databases/$(database)/documents/subscriptions/$(request.auth.uid)).data.status in ['active', 'trialing', 'lifetime']
+        );
+    }
+
+    function isValidLeadProfile(data, userId) {
+      return data.keys().hasOnly([
+          'userId', 'email', 'role', 'clientsRange', 'adSpendRange', 'channels', 'goal',
+          'displayName', 'company', 'whatsapp', 'source', 'score', 'tier', 'planChoice',
+          'createdAt', 'updatedAt'
+        ])
+        && data.userId == userId
+        && data.email is string && data.email.size() <= 160
+        && data.role in ['agency', 'freelancer', 'consultant', 'inhouse', 'owner', 'student']
+        && data.clientsRange is string && data.clientsRange.size() <= 10
+        && data.adSpendRange is string && data.adSpendRange.size() <= 12
+        && isBoundedStringList(data.channels, 12)
+        && data.goal is string && data.goal.size() <= 120
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.company is string && data.company.size() <= 120
+        && data.whatsapp is string && data.whatsapp.size() <= 30
+        && data.source is string && data.source.size() <= 40
+        && data.score is int && data.score >= 0 && data.score <= 100
+        && data.tier in ['quente', 'morno', 'frio']
+        && data.planChoice in ['', 'free', 'pro', 'plus']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /leadProfiles/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeadProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && (isOwner(userId) || isAdmin())
+        && isValidLeadProfile(incoming(), userId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // =========================================================================
+    // Biblioteca de estratégias — só assinantes Pro/Plus leem e publicam
+    // =========================================================================
+    function isValidLibraryItem(data, itemId) {
+      return data.keys().hasOnly([
+          'id', 'authorId', 'authorName', 'title', 'description', 'segment', 'tags',
+          'destinations', 'nodeCount', 'nodes', 'edges', 'createdAt', 'updatedAt'
+        ])
+        && data.id == itemId
+        && data.authorId is string
+        && data.authorName is string && data.authorName.size() <= 80
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.description is string && data.description.size() <= 600
+        && data.segment is string && data.segment.size() <= 80
+        && isBoundedStringList(data.tags, 8)
+        && isBoundedStringList(data.destinations, 12)
+        && data.nodeCount is int && data.nodeCount >= 1 && data.nodeCount <= 120
+        && isBoundedMapList(data.nodes, 120)
+        && isBoundedMapList(data.edges, 240)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /library/{itemId} {
+      allow get, list: if isPaid();
+
+      allow create: if isValidId(itemId)
+        && isPaid()
+        && isValidLibraryItem(incoming(), itemId)
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(itemId)
+        && (existing().authorId == request.auth.uid || isAdmin())
+        && isSignedIn()
+        && isValidLibraryItem(incoming(), itemId)
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(itemId)
+        && isSignedIn()
+        && (existing().authorId == request.auth.uid || isAdmin());
+    }
+  }
+}

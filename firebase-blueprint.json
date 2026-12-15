@@ -1,0 +1,715 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Root workspace document per authenticated user tracking active board selection and initial seed state.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the workspace owner."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Display name of the workspace owner."
+        },
+        "activeBoardId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$",
+          "description": "Currently selected client board document ID."
+        },
+        "seeded": {
+          "type": "boolean",
+          "description": "Whether initial starter templates have been seeded into the user workspace."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the workspace was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest workspace update."
+        }
+      },
+      "required": ["ownerId", "displayName", "activeBoardId", "seeded", "createdAt", "updatedAt"]
+    },
+    "ClientBoard": {
+      "title": "ClientBoard",
+      "description": "Interactive infinite strategic canvas and traffic funnel board for a client.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "segment": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "objective": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "monthlyBudget": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "folderId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$",
+          "description": "Optional SpaceFolder document ID grouping this client board."
+        },
+        "updatedAtDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "nodes": {
+          "type": "array",
+          "description": "Bounded list of up to 120 canvas node maps."
+        },
+        "edges": {
+          "type": "array",
+          "description": "Bounded list of up to 240 directional edge maps."
+        },
+        "viewport": {
+          "type": "object",
+          "description": "Canvas camera coordinates (x, y, zoom)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "clientName",
+        "segment",
+        "objective",
+        "monthlyBudget",
+        "updatedAtDate",
+        "nodes",
+        "edges",
+        "viewport",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BoardNotepad": {
+      "title": "BoardNotepad",
+      "description": "Docs-style structured notepad pages attached directly to a client strategic board.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "boardId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pages": {
+          "type": "array",
+          "description": "Bounded list of up to 20 structured note page maps belonging to the board."
+        },
+        "updatedAtDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "boardId",
+        "pages",
+        "updatedAtDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SpaceFolder": {
+      "title": "SpaceFolder",
+      "description": "Organizational folder for grouping client strategic canvases.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "color": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^#[0-9a-fA-F]{3,8}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "name", "color", "createdAt", "updatedAt"]
+    },
+    "AdAnatomy": {
+      "title": "AdAnatomy",
+      "description": "Structured creative anatomy teardown with benchmarks and copy blocks.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "format": {
+          "type": "string",
+          "enum": ["Vídeo Curto (9:16)", "Estático (4:5)", "Carrossel", "Pesquisa & Texto"],
+          "maxLength": 40
+        },
+        "channel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "funnelStage": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "benchmarkCtr": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "benchmarkHookRate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "benchmarkRoas": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "previewImage": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "blocks": {
+          "type": "array",
+          "description": "Bounded list of up to 30 anatomy block maps."
+        },
+        "updatedAtDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "format",
+        "channel",
+        "funnelStage",
+        "benchmarkCtr",
+        "benchmarkHookRate",
+        "benchmarkRoas",
+        "summary",
+        "previewImage",
+        "blocks",
+        "updatedAtDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PromptItem": {
+      "title": "PromptItem",
+      "description": "Reusable performance marketing prompt template with dynamic variables.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Copy de Anúncio",
+            "Roteiro UGC",
+            "Pesquisa de Público",
+            "Análise de Performance",
+            "Landing Page",
+            "CRM & Retenção"
+          ],
+          "maxLength": 40
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "template": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "recommendedModel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "favorite": {
+          "type": "boolean"
+        },
+        "updatedAtDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "category",
+        "description",
+        "template",
+        "recommendedModel",
+        "favorite",
+        "updatedAtDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VisualReference": {
+      "title": "VisualReference",
+      "description": "Saved ad or landing page visual reference with conversion teardown notes.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "brand": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["Meta Ads", "TikTok Ads", "Google Ads", "Landing Page", "LinkedIn Ads"],
+          "maxLength": 40
+        },
+        "format": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "angle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "whyItConverts": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "keyTakeaways": {
+          "type": "array",
+          "description": "Bounded list of up to 20 takeaway strings."
+        },
+        "savedAt": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "brand",
+        "channel",
+        "format",
+        "angle",
+        "imageUrl",
+        "whyItConverts",
+        "keyTakeaways",
+        "savedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BestPractice": {
+      "title": "BestPractice",
+      "description": "Operational performance playbook with interactive checklist items.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Tráfego Pago", "Criativos", "CRO & Funil", "Mensuração & KPIs"],
+          "maxLength": 40
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "steps": {
+          "type": "array",
+          "description": "Bounded list of up to 50 checklist step maps."
+        },
+        "updatedAtDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "category",
+        "summary",
+        "steps",
+        "updatedAtDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DiagramTemplate": {
+      "title": "DiagramTemplate",
+      "description": "Custom reusable template for Sales Funnel or Value Ladder diagrams saved by the user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["sales_funnel", "value_ladder"],
+          "maxLength": 32
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "funnelStages": {
+          "type": "array",
+          "description": "Bounded list of up to 20 sales funnel stage maps."
+        },
+        "valueLadderSteps": {
+          "type": "array",
+          "description": "Bounded list of up to 20 value ladder step maps."
+        },
+        "continuityOffer": {
+          "type": "object",
+          "description": "Optional continuity offer map for value ladder templates."
+        },
+        "xAxisLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "yAxisLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "kind",
+        "name",
+        "title",
+        "subtitle",
+        "funnelStages",
+        "valueLadderSteps",
+        "xAxisLabel",
+        "yAxisLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserSubscription": {
+      "title": "UserSubscription",
+      "description": "Commercial SaaS subscription entitlement record keyed by Firebase Auth userId.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["free", "pro", "plus"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "trialing", "past_due", "canceled", "lifetime"]
+        },
+        "billingCycle": {
+          "type": "string",
+          "enum": ["monthly", "annual", "lifetime"]
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["none", "stripe", "manual", "founder"]
+        },
+        "stripeCustomerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "stripeSubscriptionId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "currentPeriodEnd": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "email",
+        "displayName",
+        "plan",
+        "status",
+        "billingCycle",
+        "provider",
+        "stripeCustomerId",
+        "stripeSubscriptionId",
+        "currentPeriodEnd",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Authenticated user root workspace metadata and active board preference."
+    },
+    "/users/{userId}/boards/{boardId}": {
+      "schema": { "$ref": "#/entities/ClientBoard" },
+      "description": "Client strategic funnel canvases owned by the user."
+    },
+    "/users/{userId}/boardNotes/{boardId}": {
+      "schema": { "$ref": "#/entities/BoardNotepad" },
+      "description": "Docs-style notepad pages attached directly to each client board."
+    },
+    "/users/{userId}/folders/{folderId}": {
+      "schema": { "$ref": "#/entities/SpaceFolder" },
+      "description": "Folders used to organize client strategic canvases."
+    },
+    "/users/{userId}/anatomies/{anatomyId}": {
+      "schema": { "$ref": "#/entities/AdAnatomy" },
+      "description": "Ad creative anatomy breakdowns owned by the user."
+    },
+    "/users/{userId}/prompts/{promptId}": {
+      "schema": { "$ref": "#/entities/PromptItem" },
+      "description": "Reusable marketing prompt library owned by the user."
+    },
+    "/users/{userId}/references/{referenceId}": {
+      "schema": { "$ref": "#/entities/VisualReference" },
+      "description": "Visual ad and landing page references owned by the user."
+    },
+    "/users/{userId}/bestPractices/{practiceId}": {
+      "schema": { "$ref": "#/entities/BestPractice" },
+      "description": "Operational playbooks and checklists owned by the user."
+    },
+    "/users/{userId}/diagramTemplates/{templateId}": {
+      "schema": { "$ref": "#/entities/DiagramTemplate" },
+      "description": "Custom reusable Sales Funnel and Value Ladder diagram templates owned by the user."
+    },
+    "/subscriptions/{userId}": {
+      "schema": { "$ref": "#/entities/UserSubscription" },
+      "description": "Protected SaaS subscription entitlements managed by Stripe webhooks or the founder admin."
+    }
+  }
+}

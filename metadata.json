@@ -1,0 +1,6 @@
+{
+  "name": "Trama",
+  "description": "Lousa estratégica infinita e repositório de performance para desenhar jornadas de compra, acompanhar execução, documentar anatomia de anúncios, prompts e referências visuais.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
